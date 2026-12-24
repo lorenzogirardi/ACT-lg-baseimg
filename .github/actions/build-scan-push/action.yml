@@ -38,6 +38,8 @@ outputs:
 runs:
   using: composite
   steps:
+    # No external layer cache, on purpose: with it the `apt-get upgrade` layer is reused and the weekly rebuild
+    # never picks up Debian security fixes. The push step reuses this job's builder, so it publishes what was scanned.
     - name: Build for scanning (amd64, not pushed)
       uses: docker/build-push-action@v7
       with:
@@ -48,8 +50,6 @@ runs:
         platforms: linux/amd64
         load: true
         tags: scan/${{ inputs.name }}:ci
-        cache-from: type=gha,scope=${{ inputs.name }}
-        cache-to: type=gha,scope=${{ inputs.name }},mode=max
 
     - name: Trivy gate (CRITICAL with a fix available blocks the publish)
       uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -97,4 +97,3 @@ runs:
         sbom: true
         provenance: mode=max
         tags: ${{ inputs.tags }}
-        cache-from: type=gha,scope=${{ inputs.name }}
